@@ -1,0 +1,31 @@
+# .NET Core
+bin/
+obj/
+
+# Azure Functions
+local.settings.json
+.vscode/
+.history/
+.funcignore
+
+# User-specific files
+*.user
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Secrets and logs
+*.log
+secrets.json
+.env

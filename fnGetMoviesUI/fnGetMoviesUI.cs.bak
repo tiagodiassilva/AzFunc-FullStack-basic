@@ -1,0 +1,98 @@
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Extensions.Logging;
+using Microsoft.Azure.Functions.Worker.Http;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+
+namespace fnGetMoviesUI;
+
+public class fnGetMoviesUI
+{
+    private readonly ILogger<fnGetMoviesUI> _logger;
+    private readonly HttpClient _httpClient;
+
+    public fnGetMoviesUI(ILogger<fnGetMoviesUI> logger, IHttpClientFactory httpClientFactory)
+    {
+        _logger = logger;
+        // Instancia o cliente HTTP
+        _httpClient = httpClientFactory.CreateClient();
+    }
+
+    [Function("fnGetMoviesUI")]
+    public async Task<HttpResponseData> Run([HttpTrigger(AuthorizationLevel.Anonymous, "get")] HttpRequestData req)
+    {
+        _logger.LogInformation("Iniciando renderização da interface via APIs existentes.");
+
+        // 1. Consome sua API de "Listar Todos"
+        // Nota: Usei o endereço que você forneceu
+        var apiUrl = "http://localhost:7071/api/fnGetAllMovies";
+        List<MovieResult>? movies;
+
+        try {
+            movies = await _httpClient.GetFromJsonAsync<List<MovieResult>>(apiUrl);
+        }
+        catch (Exception ex) {
+            _logger.LogError($"Erro ao chamar API: {ex.Message}");
+            var errRes = req.CreateResponse(HttpStatusCode.InternalServerError);
+            await errRes.WriteStringAsync("Não foi possível carregar os filmes da API local.");
+            return errRes;
+        }
+
+        // 2. Monta o HTML5
+        var response = req.CreateResponse(HttpStatusCode.OK);
+        response.Headers.Add("Content-Type", "text/html; charset=utf-8");
+
+        var html = BuildModernUI(movies ?? new List<MovieResult>());
+        await response.WriteStringAsync(html);
+        
+        return response;
+    }
+
+    private string BuildModernUI(List<MovieResult> movies)
+    {
+        var sb = new StringBuilder();
+        sb.Append("<!DOCTYPE html><html lang='pt-br'><head><meta charset='UTF-8'>");
+        sb.Append("<title>MyFlix - Galeria</title>");
+        sb.Append("<style>");
+        sb.Append("body { background: #141414; color: white; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 0; padding: 40px; }");
+        sb.Append("h1 { color: #E50914; text-align: center; font-size: 2.5rem; margin-bottom: 40px; }");
+        sb.Append(".grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 30px; }");
+        sb.Append(".movie-card { position: relative; transition: transform 0.3s; border-radius: 4px; overflow: hidden; cursor: pointer; }");
+        sb.Append(".movie-card:hover { transform: scale(1.1); z-index: 10; }");
+        sb.Append(".movie-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; box-shadow: 0 10px 20px rgba(0,0,0,0.5); }");
+        sb.Append(".movie-info { padding: 10px 0; }");
+        sb.Append(".movie-title { font-weight: bold; font-size: 1rem; margin: 5px 0; }");
+        sb.Append(".movie-meta { color: #808080; font-size: 0.8rem; }");
+        sb.Append("a { text-decoration: none; color: inherit; }");
+        sb.Append("</style></head><body>");
+        sb.Append("<h1>MyFlix Catalog</h1>");
+        sb.Append("<div class='grid'>");
+
+        foreach (var m in movies)
+        {
+            // O link envolve a imagem e o título para assistir o vídeo
+            sb.Append($"<a href='{m.video}' target='_blank'>");
+            sb.Append("<div class='movie-card'>");
+            sb.Append($"<img src='{m.image}' alt='{m.title}'>");
+            sb.Append("<div class='movie-info'>");
+            sb.Append($"<div class='movie-title'>{m.title}</div>");
+            sb.Append($"<div class='movie-meta'>{m.year} | {m.genre}</div>");
+            sb.Append("</div></div></a>");
+        }
+
+        sb.Append("</div></body></html>");
+        return sb.ToString();
+    }
+}
+
+// Modelo deve ser igual ao das suas APIs
+public class MovieResult
+{
+    public string id { get; set; }
+    public string title { get; set; }
+    public int year { get; set; }
+    public string genre { get; set; }
+    public string image { get; set; }
+    public string video { get; set; }
+}
