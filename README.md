@@ -34,22 +34,54 @@ az204-lab3/
 
 ## ⚙️ Configuração Local
 
-Para rodar o projeto localmente, certifique-se de configurar o arquivo `local.settings.json` em cada pasta de função com as seguintes chaves:
+Para rodar o projeto localmente, certifique-se de configurar o arquivo `local.settings.json` em cada pasta de função (`FnPostDataBase`, `FnPostDataStorage`, `fnGetAllMovies`, `fnGetMovieDetails` e `fnGetMoviesUI`).
+
+Abaixo está um modelo genérico que cobre as chaves utilizadas em todas as funções:
 
 ```json
 {
   "IsEncrypted": false,
   "Values": {
-    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true", // Ou sua Connection String do Storage Account
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
-    "CosmoDBConnection": "<SUA_CONNECTION_STRING_COSMOS_DB>",
-    "DatabaseName": "MyFlixDB"
+    "DatabaseName": "MyFlixDB",
+    "CosmoDBConnection": "<SUA_CONNECTION_STRING_COSMOS_DB>"
+  },
+  "Host": {
+    "CORS": "*" // Necessário para as funções de API (Get)
   }
 }
 ```
 
+### 🗝️ Observações sobre as chaves:
+
+- **`AzureWebJobsStorage`**: No ambiente local, utilize `UseDevelopmentStorage=true` (requer Azurite). Para a função `FnPostDataStorage`, você pode fornecer uma Connection String real de uma Storage Account no Azure.
+- **`CosmoDBConnection`**: String de conexão do seu banco de dados Cosmos DB.
+- **`DatabaseName`**: Nome do banco de dados configurado no Cosmos DB (padrão: `MyFlixDB`).
+- **`CORS`**: Configuração necessária no `Host` para permitir requisições cross-origin, especialmente importante para as funções que listam e buscam detalhes de filmes.
+
 > [!NOTE]
 > Para o `fnGetMoviesUI` funcionar localmente, a `fnGetAllMovies` deve estar rodando na porta padrão (7071).
+
+## 📦 Instalação de Dependências
+
+Caso os pacotes não estejam instalados, execute os comandos abaixo dentro da pasta de cada função:
+
+### 🗄️ FnPostDataBase / fnGetAllMovies / fnGetMovieDetails
+```bash
+dotnet add package Microsoft.Azure.Functions.Worker.Extensions.CosmosDB
+dotnet add package Newtonsoft.Json
+```
+
+### ☁️ FnPostDataStorage
+```bash
+dotnet add package Azure.Storage.Blobs
+```
+
+### 🌐 fnGetAllMovies / fnGetMovieDetails
+```bash
+dotnet add package Microsoft.Extensions.Http
+```
 
 ---
 Desenvolvido como parte do laboratório AZ-204.
